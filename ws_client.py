@@ -1,5 +1,6 @@
 import json
 import threading
+from datetime import datetime
 from typing import Callable, Optional
 
 from websocket import WebSocketApp
@@ -18,6 +19,7 @@ class WebSocketManager:
         self.ws_app = None
         self.ws_thread = None
         self.connected = False
+        self.handshake_sent = False
 
     def connect(self, ws_url: str) -> None:
         if self.connected:
@@ -77,8 +79,32 @@ class WebSocketManager:
     def _on_open(self, _ws) -> None:
         self._set_connected(True)
         self.logger.log("WebSocket connected.")
+        self.send_handshake()
+
+    def send_handshake(self) -> None:
+        if self.handshake_sent or not self.connected:
+            return
+
+        self.handshake_sent = True
+        timestamp = datetime.now().isoformat() + "Z"
+        handshake_payload = {
+            "action": "handshake",
+            "client_id": "tkinter-client-v1",
+            "protocol_version": "1.0",
+            "capabilities": ["subscribe", "ping", "echo", "login", "http"],
+            "timestamp": timestamp,
+        }
+        self.send_json(handshake_payload)
+        self.logger.log("Handshake message dispatched.")
 
     def _on_message(self, _ws, message: str) -> None:
+        try:
+            data = json.loads(message)
+            if isinstance(data, dict) and data.get("action") == "handshake":
+                self.logger.log(f"Handshake response received: {message}")
+        except json.JSONDecodeError:
+            pass
+        
         if self.on_message:
             self.on_message(message)
         else:
@@ -89,4 +115,5 @@ class WebSocketManager:
 
     def _on_close(self, _ws, close_status_code, close_msg) -> None:
         self._set_connected(False)
+        self.handshake_sent = False
         self.logger.log(f"WebSocket closed. code={close_status_code}, message={close_msg}")

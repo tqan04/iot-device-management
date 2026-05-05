@@ -45,6 +45,16 @@ DEFAULT_COMMANDS = [
             "timeout": 10,
         },
     },
+    {
+        "name": "Handshake",
+        "payload": {
+            "action": "handshake",
+            "client_id": "tkinter-client-v1",
+            "protocol_version": "1.0",
+            "capabilities": ["subscribe", "ping", "echo", "login", "http"],
+            "timestamp": "2026-05-05T00:00:00Z",
+        },
+    },
 ]
 
 
