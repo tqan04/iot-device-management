@@ -77,12 +77,29 @@ class WebSocketManager:
     def _on_open(self, _ws) -> None:
         self._set_connected(True)
         self.logger.log("WebSocket connected.")
+        # Send handshake message automatically
+        handshake_message = {
+            "action": "handshake",
+            "clientId": "replace-client-id",
+            "token": "replace-token",
+            "capabilities": ["feature1", "feature2"],
+        }
+        self.send_json(handshake_message)
 
     def _on_message(self, _ws, message: str) -> None:
         if self.on_message:
             self.on_message(message)
         else:
             self.logger.log(f"WebSocket received: {message}")
+
+        # Handle handshake response
+        try:
+            response = json.loads(message)
+            if response.get("action") == "handshake_response":
+                self.logger.log("Handshake response received.")
+                # Update internal state if needed
+        except json.JSONDecodeError:
+            self.logger.log("Failed to parse WebSocket message as JSON.")
 
     def _on_error(self, _ws, error) -> None:
         self.logger.log(f"WebSocket error: {error}")
